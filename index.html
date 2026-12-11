@@ -1,0 +1,346 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebMind AI & Search</title>
+  <link rel="stylesheet" href="https://unpkg.com" />
+  <script src="https://unpkg.com"></script>
+  <style>
+    :root { --bg:#0b0f19; --card:#131a2a; --input-bg:#060911; --text:#fff; --muted:#cbd5e1; --accent:#38bdf8; --accent-text:#041019; --border:#334155; --font-scale:16px; }
+    body.high-contrast { --bg:#000; --card:#0a0a0a; --input-bg:#000; --text:#fff; --muted:#facc15; --accent:#facc15; --accent-text:#000; --border:#fff; }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    html { font-size: var(--font-scale); }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh; line-height: 1.5; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1.1rem; background: var(--card); border-bottom: 2px solid var(--border); flex-wrap: wrap; gap: 0.45rem; }
+    .brand { font-size: 1.15rem; font-weight: 800; color: var(--accent); }
+    .nav, .a11y-bar { display: flex; gap: 0.35rem; flex-wrap: wrap; align-items: center; }
+    button, a.dl-btn { background: #1e293b; border: 2px solid var(--border); color: var(--text); padding: 0.45rem 0.75rem; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 0.85rem; min-height: 40px; text-decoration: none; display: inline-flex; align-items: center; }
+    button.active, button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+    a.dl-btn { background: #22c55e; color: #041019; border-color: #22c55e; }
+    .wallet-pill { background: #064e3b; border: 2px solid #10b981; color: #a7f3d0; border-radius: 999px; }
+    main { flex: 1; padding: 1.1rem; display: flex; flex-direction: column; align-items: center; }
+    .panel { width: 100%; max-width: 960px; background: var(--card); border: 2px solid var(--border); border-radius: 16px; padding: 1.3rem; margin-bottom: 1rem; }
+    .row { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
+    input, textarea { flex: 1; min-width: 180px; padding: 0.65rem 0.85rem; border-radius: 10px; border: 2px solid var(--border); background: var(--input-bg); color: var(--text); font-size: 0.95rem; min-height: 42px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.65rem; margin-top: 0.9rem; }
+    .tile { background: #1e293b; border: 2px solid var(--border); padding: 0.85rem; border-radius: 12px; text-align: center; cursor: pointer; font-weight: 700; }
+    .tile:hover { border-color: var(--accent); }
+    .pack-card { background: var(--input-bg); border: 2px solid var(--border); border-radius: 14px; padding: 0.95rem; display: flex; flex-direction: column; justify-content: space-between; gap: 0.55rem; }
+    .chat-box { height: 280px; overflow-y: auto; background: var(--input-bg); border: 2px solid var(--border); border-radius: 12px; padding: 0.95rem; margin-bottom: 0.75rem; display: flex; flex-direction: column; gap: 0.65rem; }
+    .msg { padding: 0.65rem 0.95rem; border-radius: 12px; max-width: 85%; white-space: pre-wrap; }
+    .msg.user { background: #1d4ed8; color: #fff; align-self: flex-end; }
+    .msg.ai { background: #1e293b; color: var(--text); align-self: flex-start; border: 2px solid var(--border); }
+    #imgResult { max-width: 100%; max-height: 340px; border-radius: 12px; margin-top: 0.85rem; border: 2px solid var(--border); display: none; }
+    #map { height: 300px; border-radius: 12px; margin-top: 0.8rem; border: 2px solid var(--border); }
+    .hidden { display: none !important; }
+    .status { margin-top: 0.7rem; padding: 0.7rem; border-radius: 10px; background: var(--input-bg); font-size: 0.9rem; color: var(--muted); border: 2px solid var(--border); }
+    .tx-row { display: flex; justify-content: space-between; padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">WebMind AI <span id="userTag" style="font-size:0.8rem; color:#94a3b8;"></span></div>
+    <nav class="nav">
+      <button id="nSearch" class="active" onclick="tab('Search')">🔍 Search</button>
+      <button id="nChat" onclick="tab('Chat')">🤖 AI Chat</button>
+      <button id="nImage" onclick="tab('Image')">🎨 AI Images</button>
+      <button id="nVideo" onclick="tab('Video')">🎬 Video</button>
+      <button id="nMap" onclick="tab('Map')">🗺️ Map</button>
+      <button id="nModels" onclick="tab('Models')">🔒 Custom Models</button>
+      <button id="nWallet" class="wallet-pill" onclick="tab('Wallet')">💳 <span id="balDisplay">25</span> Cr</button>
+      <button id="nLogin" onclick="tab('Login')">👤 Sign In</button>
+      <a class="dl-btn" href="WebMind_AllInOne.zip" download>⬇️ Download Windows App</a>
+    </nav>
+    <div class="a11y-bar">
+      <button onclick="changeFont(-2)">A-</button>
+      <button onclick="changeFont(2)">A+</button>
+      <button onclick="toggleContrast()">🌗</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. SEARCH -->
+    <section id="pSearch" class="panel">
+      <h2 style="margin-top:0;">Web Search & Quick Tools</h2>
+      <div class="row">
+        <input id="searchQ" placeholder="Search Google, Images, YouTube, News, or Translate..." onkeydown="if(event.key==='Enter') webGo('https://google.com')" />
+        <button class="primary" onclick="webGo('https://google.com')">Search Google</button>
+      </div>
+      <div class="grid">
+        <button class="tile" onclick="webGo('https://google.com')">🖼️ Images</button>
+        <button class="tile" onclick="webGo('https://youtube.com')">▶️ YouTube</button>
+        <button class="tile" onclick="webGo('https://google.com')">📰 News</button>
+        <button class="tile" onclick="webGo('https://google.com')">🌐 Translate</button>
+        <button class="tile" onclick="webGo('https://google.com')">🎓 Scholar</button>
+        <button class="tile" onclick="tab('Wallet')">💳 Buy Credits</button>
+      </div>
+    </section>
+
+    <!-- 2. AI CHAT -->
+    <section id="pChat" class="panel hidden">
+      <div class="row" style="margin-bottom:0.7rem;">
+        <h2 style="margin:0; flex:1;">AI Assistant <span style="font-size:0.85rem; color:var(--muted);">(1 Credit / msg)</span></h2>
+        <button onclick="readLastMessage()">🔊 Read Aloud</button>
+      </div>
+      <div id="chatBox" class="chat-box">
+        <div class="msg ai">Hello! You start with 25 free credits. Ask me anything or top up anytime in the Wallet tab.</div>
+      </div>
+      <div class="row">
+        <input id="chatInput" placeholder="Ask AI anything..." onkeydown="if(event.key==='Enter') sendChat()" />
+        <button class="primary" onclick="sendChat()">Send (1 Cr)</button>
+      </div>
+    </section>
+
+    <!-- 3. AI IMAGES -->
+    <section id="pImage" class="panel hidden">
+      <h2 style="margin-top:0;">AI Image Generator <span style="font-size:0.85rem; color:var(--muted);">(5 Credits / image)</span></h2>
+      <div class="row">
+        <input id="imgPrompt" placeholder="Describe the image you want to create..." onkeydown="if(event.key==='Enter') makeImage()" />
+        <button class="primary" onclick="makeImage()">Generate (5 Cr)</button>
+      </div>
+      <div id="imgStatus" class="status">Ready to generate images.</div>
+      <div style="text-align:center;"><img id="imgResult" alt="Generated AI art" /></div>
+    </section>
+
+    <!-- 4. VIDEO STUDIO -->
+    <section id="pVideo" class="panel hidden">
+      <h2 style="margin-top:0;">AI Video Script Studio <span style="font-size:0.85rem; color:var(--muted);">(3 Credits / script)</span></h2>
+      <div class="row" style="margin-bottom:0.7rem;">
+        <input id="vidTopic" placeholder="Enter a video idea..." />
+        <button class="primary" onclick="makeScript()">Write Script (3 Cr)</button>
+      </div>
+      <textarea id="vidOutput" rows="8" placeholder="Scene-by-scene script..."></textarea>
+    </section>
+
+    <!-- 5. MAP -->
+    <section id="pMap" class="panel hidden">
+      <h2 style="margin-top:0;">Interactive Map</h2>
+      <div class="row">
+        <input id="mapQ" placeholder="Search a place on Google Maps..." onkeydown="if(event.key==='Enter') openMaps()" />
+        <button class="primary" onclick="openMaps()">Open in Google Maps</button>
+      </div>
+      <div id="map"></div>
+    </section>
+
+    <!-- 6. CUSTOM MODELS (Download App Prompt) -->
+    <section id="pModels" class="panel hidden">
+      <div style="text-align:center; padding:24px; background:var(--input-bg); border:2px dashed #38bdf8; border-radius:14px;">
+        <h2 style="margin-top:0;">🔒 Download the Windows App for Custom AI Models</h2>
+        <p style="color:var(--muted);">Download <strong>WebMind_AllInOne.zip</strong> to connect your own local Ollama models and custom endpoints on Windows.</p>
+        <a class="dl-btn" style="padding:12px 20px; font-size:15px;" href="WebMind_AllInOne.zip" download>⬇️ Download Windows App</a>
+      </div>
+    </section>
+
+    <!-- 7. WALLET & PAYMENTS ON WEBSITE -->
+    <section id="pWallet" class="panel hidden">
+      <div class="row" style="margin-bottom:1rem;">
+        <div style="flex:1;">
+          <h2 style="margin:0;">💳 WebMind Wallet & Credit Store</h2>
+          <p style="margin:0.2rem 0 0 0; color:var(--muted);">Purchase credit packs via secure Stripe Checkout or redeem a top-up code.</p>
+        </div>
+        <div style="background:#064e3b; border:2px solid #10b981; padding:0.7rem 1.1rem; border-radius:14px; text-align:right;">
+          <div style="font-size:0.78rem; color:#a7f3d0;">BALANCE</div>
+          <div style="font-size:1.5rem; font-weight:900;"><span id="walletBalBig">25</span> Credits</div>
+        </div>
+      </div>
+
+      <div class="grid" style="margin-top:0; margin-bottom:1rem;">
+        <div class="pack-card">
+          <div>
+            <div style="font-weight:800; color:var(--accent);">Starter Pack</div>
+            <div style="font-size:1.25rem; font-weight:900;">100 Credits</div>
+            <div style="color:var(--muted); font-size:0.85rem;">20 AI Images or 100 Chats</div>
+          </div>
+          <button class="primary" onclick="startCheckout('Starter Pack (100 Cr)', '$4.99', STRIPE_LINK_100)">Buy — $4.99</button>
+        </div>
+        <div class="pack-card">
+          <div>
+            <div style="font-weight:800; color:#a855f7;">Creator Pack</div>
+            <div style="font-size:1.25rem; font-weight:900;">500 Credits</div>
+            <div style="color:var(--muted); font-size:0.85rem;">100 AI Images or 500 Chats</div>
+          </div>
+          <button class="primary" onclick="startCheckout('Creator Pack (500 Cr)', '$14.99', STRIPE_LINK_500)">Buy — $14.99</button>
+        </div>
+        <div class="pack-card">
+          <div>
+            <div style="font-weight:800; color:#facc15;">Pro Pack</div>
+            <div style="font-size:1.25rem; font-weight:900;">2,000 Credits</div>
+            <div style="color:var(--muted); font-size:0.85rem;">Best value for heavy creators</div>
+          </div>
+          <button class="primary" onclick="startCheckout('Pro Pack (2,000 Cr)', '$39.99', STRIPE_LINK_2000)">Buy — $39.99</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <input id="voucherInput" placeholder="Enter top-up code (try WELCOME50 for 50 free test credits)..." />
+        <button class="primary" onclick="redeemVoucher()">Redeem Code</button>
+      </div>
+      <div id="walletStatus" class="status">Tip: Try code <strong>WELCOME50</strong> for 50 free test credits!</div>
+
+      <h3 style="margin:1rem 0 0.4rem 0;">Recent Transactions</h3>
+      <div id="txList" style="background:var(--input-bg); border:2px solid var(--border); border-radius:12px; max-height:170px; overflow-y:auto;"></div>
+    </section>
+
+    <!-- 8. INSTANT PUBLIC SIGN IN -->
+    <section id="pLogin" class="panel hidden">
+      <h2 style="margin-top:0;">👤 Instant Account Sign-In</h2>
+      <div style="display:flex; flex-direction:column; gap:0.7rem;">
+        <input id="pubEmail" type="email" placeholder="Enter your email address" />
+        <input id="pubPass" type="password" placeholder="Enter a password" />
+        <div class="row">
+          <button class="primary" style="flex:1;" onclick="instantLogin()">Sign In Instantly</button>
+          <button id="pubLogoutBtn" class="hidden" onclick="instantLogout()">Sign Out</button>
+        </div>
+        <div id="pubStatus" class="status">Ready — Sign in immediately with any email.</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Replace these with your live Stripe Payment Links (stripe.com) when ready:
+    const STRIPE_LINK_100  = "https://stripe.com";
+    const STRIPE_LINK_500  = "https://stripe.com";
+    const STRIPE_LINK_2000 = "https://stripe.com";
+
+    let fontSize = parseInt(localStorage.getItem('wm_font_size') || '16');
+    document.documentElement.style.setProperty('--font-scale', fontSize + 'px');
+    if (localStorage.getItem('wm_high_contrast') === 'true') document.body.classList.add('high-contrast');
+    function changeFont(d) { fontSize = Math.min(24, Math.max(14, fontSize + d)); document.documentElement.style.setProperty('--font-scale', fontSize + 'px'); localStorage.setItem('wm_font_size', fontSize); }
+    function toggleContrast() { document.body.classList.toggle('high-contrast'); localStorage.setItem('wm_high_contrast', document.body.classList.contains('high-contrast')); }
+
+    // INSTANT SIGN-IN
+    const savedUser = localStorage.getItem('wm_pub_user');
+    if (savedUser) {
+      document.getElementById('userTag').textContent = '• ' + savedUser;
+      document.getElementById('pubLogoutBtn').classList.remove('hidden');
+      document.getElementById('pubStatus').textContent = '✅ Signed in as ' + savedUser;
+    }
+    function instantLogin() {
+      const email = document.getElementById('pubEmail').value.trim();
+      const pass = document.getElementById('pubPass').value.trim();
+      if (!email || !email.includes('@') || pass.length < 4) {
+        document.getElementById('pubStatus').textContent = '❌ Enter a valid email and password (4+ characters).';
+        return;
+      }
+      localStorage.setItem('wm_pub_user', email);
+      document.getElementById('userTag').textContent = '• ' + email;
+      document.getElementById('pubLogoutBtn').classList.remove('hidden');
+      document.getElementById('pubStatus').textContent = '✅ Welcome, ' + email + '!';
+    }
+    function instantLogout() {
+      localStorage.removeItem('wm_pub_user');
+      document.getElementById('userTag').textContent = '';
+      document.getElementById('pubLogoutBtn').classList.add('hidden');
+      document.getElementById('pubStatus').textContent = 'Signed out.';
+    }
+
+    // WALLET & IN-APP TRANSACTIONS
+    if (localStorage.getItem('wm_credits') === null) {
+      localStorage.setItem('wm_credits', '25');
+      localStorage.setItem('wm_tx_log', JSON.stringify([{ date: new Date().toLocaleTimeString(), desc: 'Welcome Starter Bonus', amount: '+25' }]));
+    }
+    function getBalance() { return parseInt(localStorage.getItem('wm_credits') || '0'); }
+    function updateWalletUI() {
+      const bal = getBalance();
+      document.getElementById('balDisplay').textContent = bal;
+      document.getElementById('walletBalBig').textContent = bal;
+      const txs = JSON.parse(localStorage.getItem('wm_tx_log') || '[]');
+      document.getElementById('txList').innerHTML = txs.map(t => `
+        <div class="tx-row">
+          <span><strong>${t.desc}</strong> <span style="color:var(--muted); font-size:0.8rem;">(${t.date})</span></span>
+          <span style="font-weight:800; color:${t.amount.startsWith('+') ? '#4ade80' : '#f87171'};">${t.amount} Cr</span>
+        </div>
+      `).join('');
+    }
+    function recordTx(desc, delta) {
+      localStorage.setItem('wm_credits', String(Math.max(0, getBalance() + delta)));
+      const txs = JSON.parse(localStorage.getItem('wm_tx_log') || '[]');
+      txs.unshift({ date: new Date().toLocaleTimeString(), desc, amount: (delta >= 0 ? '+' : '') + delta });
+      localStorage.setItem('wm_tx_log', JSON.stringify(txs.slice(0, 30)));
+      updateWalletUI();
+    }
+    function spendCredits(cost, reason) {
+      if (getBalance() < cost) {
+        alert(`Not enough credits (needs ${cost} Credits). Opening Wallet to top up!`);
+        tab('Wallet');
+        return false;
+      }
+      recordTx(reason, -cost);
+      return true;
+    }
+    function startCheckout(pack, price, url) {
+      const st = document.getElementById('walletStatus');
+      if (!url.includes('placeholder')) {
+        window.open(url, '_blank');
+        st.textContent = `Opened secure Stripe Checkout for ${pack} (${price}). Enter your top-up code below once complete!`;
+      } else {
+        st.textContent = `Checkout ready for ${pack} (${price}). Replace STRIPE_LINK_* in index.html with your Stripe Payment Link, or redeem WELCOME50 below to test!`;
+      }
+    }
+    function redeemVoucher() {
+      const inp = document.getElementById('voucherInput'), st = document.getElementById('walletStatus');
+      const code = inp.value.trim().toUpperCase();
+      if (!code) return;
+      if (code === 'WELCOME50' && !localStorage.getItem('wm_used_welcome50')) {
+        localStorage.setItem('wm_used_welcome50', 'true');
+        recordTx('Redeemed Voucher (WELCOME50)', 50);
+        inp.value = '';
+        st.textContent = '✅ Added 50 credits to your wallet!';
+      } else {
+        st.textContent = '❌ Invalid or already redeemed voucher code.';
+      }
+    }
+
+    let mapObj = null;
+    function tab(n) {
+      ['Search','Chat','Image','Video','Map','Models','Wallet','Login'].forEach(t => {
+        document.getElementById('p'+t).classList.toggle('hidden', t !== n);
+        const btn = document.getElementById('n'+t);
+        if (btn && t !== 'Wallet') btn.classList.toggle('active', t === n);
+      });
+      if (n === 'Map' && !mapObj) {
+        setTimeout(() => { mapObj = L.map('map').setView([39.8283, -98.5795], 4); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mapObj); }, 100);
+      }
+    }
+
+    function webGo(u) { window.open(u + encodeURIComponent(document.getElementById('searchQ').value.trim()), '_blank'); }
+    function openMaps() { window.open('https://google.com' + encodeURIComponent(document.getElementById('mapQ').value.trim()), '_blank'); }
+
+    let lastAiText = '';
+    async function sendChat() {
+      const inp = document.getElementById('chatInput'), box = document.getElementById('chatBox'), t = inp.value.trim();
+      if (!t || !spendCredits(1, 'AI Chat Message')) return;
+      inp.value = '';
+      box.innerHTML += `<div class="msg user">${t.replace(/</g,'&lt;')}</div>`;
+      const d = document.createElement('div'); d.className = 'msg ai'; d.textContent = 'Thinking...'; box.appendChild(d);
+      try {
+        const reply = await (await fetch('https://pollinations.ai' + encodeURIComponent(t))).text();
+        d.textContent = reply; lastAiText = reply;
+      } catch (e) { d.textContent = 'Connection error. Try again.'; }
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function readLastMessage() { if (lastAiText && 'speechSynthesis' in window) { window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(lastAiText)); } }
+
+    function makeImage() {
+      const p = document.getElementById('imgPrompt').value.trim();
+      if (!p || !spendCredits(5, 'AI Image Generation')) return;
+      const img = document.getElementById('imgResult'), st = document.getElementById('imgStatus');
+      st.textContent = 'Generating AI image...'; img.style.display = 'none';
+      img.onload = () => { img.style.display = 'inline-block'; st.textContent = 'Done! Right-click to save.'; };
+      img.src = `https://pollinations.ai{encodeURIComponent(p)}?width=768&height=768&seed=${Math.floor(Math.random()*99999)}&nologo=true`;
+    }
+
+    async function makeScript() {
+      const t = document.getElementById('vidTopic').value.trim(), out = document.getElementById('vidOutput');
+      if (!t || !spendCredits(3, 'AI Video Script')) return;
+      out.value = 'Writing script...';
+      try { out.value = await (await fetch('https://pollinations.ai' + encodeURIComponent(`Write a 4-scene video script about "${t}" with [VOICEOVER] and [VISUAL PROMPT].`))).text(); }
+      catch (e) { out.value = 'Connection error.'; }
+    }
+
+    updateWalletUI();
+  </script>
+</body>
+</html>
